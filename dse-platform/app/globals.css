@@ -468,6 +468,11 @@ main {
     transition: all 0.2s;
     cursor: pointer;
     box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 130px;
 }
 
 .topic-card:hover {

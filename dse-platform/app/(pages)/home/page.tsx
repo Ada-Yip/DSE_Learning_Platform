@@ -34,7 +34,7 @@ export default function HomePage() {
         <section className="hero">
           <h2>Ready to Conquer?</h2>
           <p>Choose a module to continue your personalized learning journey.</p>
-          <Link href="/practice" className="btn">Practice</Link>
+          <Link href="/select" className="btn">Practice</Link>
           <Link href="/notebook" className="btn">My Notebook</Link>
           <span className="btn coming-soon" title="Coming soon">Conquer (soon)</span>
           <Link href="/dashboard" className="btn">Dashboard</Link>

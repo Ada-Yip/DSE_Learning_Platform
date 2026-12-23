@@ -1,4 +1,5 @@
 type Props = { subtitle?: string };
+
 export default function SiteHeader({ subtitle }: Props) {
   return (
     <header>
