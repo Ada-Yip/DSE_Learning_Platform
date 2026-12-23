@@ -7,10 +7,18 @@ type GradeBody = {
   student_answer?: string;
 };
 
+type PartResult = { 
+  part: string; 
+  student: string; 
+  model: string; 
+  correct: boolean 
+};
+
 type GradeResult = {
   is_correct: boolean | null;
-  score: string;       // "2/3" or "N/A"
+  score: string;
   feedback: string;
+  part_results?: PartResult[];
 };
 
 function parseGradeJson(content: string): GradeResult {
@@ -19,6 +27,27 @@ function parseGradeJson(content: string): GradeResult {
   const tryParse = (s: string): GradeResult | null => {
     try {
       const obj = JSON.parse(s);
+      const parts: PartResult[] | undefined = Array.isArray(obj.part_results)
+        ? obj.part_results.map((p: any) => ({
+            part: String(p.part ?? ''),
+            student: String(p.student ?? ''),
+            model: String(p.model ?? ''),
+            correct: Boolean(p.correct),
+          }))
+        : undefined;
+
+      // use part_results to calculate the score again, avoid contradictory of AI
+      if (parts && parts.length > 0) {
+        const total = parts.length;
+        const correctCount = parts.filter((p) => p.correct).length;
+        return {
+          is_correct: correctCount === total,
+          score: `${correctCount}/${total}`,
+          feedback: obj.feedback != null ? String(obj.feedback) : '',
+          part_results: parts,
+        };
+      }
+
       if (typeof obj.is_correct === 'boolean' || obj.is_correct === null) {
         return {
           is_correct: obj.is_correct,
@@ -31,15 +60,19 @@ function parseGradeJson(content: string): GradeResult {
   };
 
   const direct = tryParse(text);
-  if (direct) return direct;
+  if (direct) 
+    return direct;
   const m = text.match(/\{[\s\S]*\}/);
   if (m) {
     const extracted = tryParse(m[0]);
-    if (extracted) return extracted;
+    if (extracted) 
+      return extracted;
   }
   return { is_correct: null, score: 'N/A', feedback: text.slice(0, 500) };
 }
 
+
+// Grading by AI
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as GradeBody;
@@ -50,27 +83,39 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const prompt = `You are a strict HKDSE Mathematics marker.
+    const prompt = `You are a strict HKDSE Mathematics marker. You must grade part by part.
 
-Question:
-${question}
+    Question:
+    ${question}
 
-Model Answer:
-${model_answer}
+    Model Answer:
+    ${model_answer}
 
-Marking Notes / Explanation:
-${explanation ?? '(none provided)'}
+    Marking Notes:
+    ${explanation ?? '(none provided)'}
 
-Student Answer:
-${student_answer}
+    Student Answer:
+    ${student_answer}
 
-Decide whether the student's answer is correct, comparing working and final answer against the model answer and marking notes.
-Return ONLY valid JSON, no markdown code fence, in this exact shape:
-{
-  "is_correct": true,
-  "score": "2/3",
-  "feedback": "short explanation of what was right/wrong"
-}`;
+    Steps:
+    1. Split the model answer into its parts (e.g. (a), (b), (c)).
+    2. For EACH part, decide if the student's corresponding part is correct.
+      Compare numbers exactly after removing spaces/commas; treat equivalent forms as equal
+      (e.g. "480" == "480", "483.2" != "483.21").
+    3. Count total parts and correct parts. score = "<correct>/<total>".
+    4. is_correct = true ONLY IF all parts are correct (correct == total).
+    5. feedback must agree with part_results and score. Do not say "all match" unless score is total/total.
+
+    Return ONLY valid JSON, no markdown code fence:
+    {
+      "part_results": [
+        { "part": "a", "student": "...", "model": "...", "correct": true },
+        { "part": "b", "student": "...", "model": "...", "correct": false }
+      ],
+      "score": "2/3",
+      "is_correct": false,
+      "feedback": "one sentence summary consistent with part_results"
+    }`;
 
     const model = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free';
     const aiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {

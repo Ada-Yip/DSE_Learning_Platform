@@ -21,10 +21,18 @@ type QuestionListItem = {
   created_at: string;
 };
 
+type PartResult = {
+  part: string;
+  student: string;
+  model: string;
+  correct: boolean;
+};
+
 type GradeResult = {
   is_correct: boolean | null;
   score: string;
   feedback: string;
+  part_results?: PartResult[];
 };
 
 type Mode = 'choose' | 'pick' | 'answer';
@@ -175,6 +183,7 @@ export default function PracticePage() {
         is_correct: data.is_correct,
         score: data.score ?? 'N/A',
         feedback: data.feedback ?? '',
+        part_results: data.part_results,
       });
     } catch (err) {
       setGradeResult({ is_correct: null, score: 'N/A', feedback: (err as Error).message });
@@ -284,20 +293,6 @@ export default function PracticePage() {
 
               {submitted && (
                 <>
-                  <div
-                    className="feedback"
-                    style={{
-                      display: 'block',
-                      marginTop: '1rem',
-                      borderLeft: '4px solid var(--color-border-strong)',
-                      background: 'var(--color-bg-card-alt)',
-                      color: 'var(--color-text)',
-                    }}
-                  >
-                    <p><strong>Your Answer</strong></p>
-                    <p style={{ whiteSpace: 'pre-wrap' }}>{studentAnswer}</p>
-                  </div>
-
                   {grading && (
                     <p style={{ marginTop: '1rem', color: 'var(--color-text-light)' }}>
                       Grading your answer...
@@ -338,6 +333,16 @@ export default function PracticePage() {
                         </strong>
                       </p>
                       <p style={{ whiteSpace: 'pre-wrap' }}>{gradeResult.feedback}</p>
+
+                      {gradeResult.part_results && (
+                        <ul style={{ marginTop: '0.5rem', paddingLeft: '1.2rem' }}>
+                          {gradeResult.part_results.map((p) => (
+                            <li key={p.part} style={{ color: p.correct ? 'var(--color-success-dark)' : 'var(--color-error-dark)' }}>
+                              ({p.part}) {p.correct ? 'correct' : 'incorrect'} — student: {p.student} | model: {p.model}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   )}
 
