@@ -1,5 +1,4 @@
--- RLS policies for DSE Learning Platform
--- Run this after 01-schema.sql
+-- RLS policies for question bank
 
 ALTER TABLE topic_skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE past_papers ENABLE ROW LEVEL SECURITY;
