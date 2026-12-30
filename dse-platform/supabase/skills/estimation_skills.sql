@@ -201,3 +201,85 @@ Output ONLY valid JSON, no markdown code fence:
   "explanation": "(a) 1 mark for rounding each unit price, 1 mark for subtotals, 1 mark for total $97. (b) 1 mark for identifying actual < estimate due to rounding up, 1 mark for concluding YES with comparison to $100. Total 5-6 marks."
 }$$
 );
+
+-- ------------------------------------------------------------
+-- 4. geometric_error (Template D) -- diagram-based
+-- ------------------------------------------------------------
+INSERT INTO topic_skills (
+  subject, topic, skill_name,
+  description, question_pattern, common_traps, example_prompt,
+  marks, cognitive, recurrence, template_name,
+  generation_rules, forbidden_examples, example_output
+) VALUES (
+  'math',
+  'estimation_and_errors',
+  'geometric_error',
+
+  $$Questions that give a rectilinear shape (e.g. a metal sheet with a
+cut-out corner) whose dimensions are correct to the nearest unit.
+Students find the maximum absolute error, least possible area, and the
+range of possible actual area. Requires reading a diagram.$$,
+
+  $$Stem: "In the figure, ABCDEF is a thin rectilinear metal sheet, where
+all measurements are correct to the nearest cm."
+(a) Write down the maximum absolute error of the measurements.
+(b) Find the least possible area of the metal sheet.
+(c) The actual area is x cm^2. Find the range of values of x.
+Total 4-5 marks. Chain marking.$$,
+
+  $$1. Using nominal dimensions instead of min/max bounds for area
+2. Forgetting to subtract the cut-out with adjusted bounds
+3. Confusing max absolute error (unit/2) with the unit itself
+4. Writing range with wrong inequality (should be min <= x < max)
+5. Miscounting which dimensions are outer vs inner$$,
+
+  $$You are a DSE Mathematics examiner. Generate a geometric error question
+with a rectilinear metal sheet diagram. Output ONLY valid JSON, no markdown fence:
+{
+  "question": "...",
+  "answer": "...",
+  "explanation": "...",
+  "diagram": { ...structured diagram spec... }
+}$$,
+
+  '4-5',
+  'Analyze/Evaluate',
+  'Occasional (HKCEE 2006 Q1.11 type); diagram-based',
+  'D',
+
+  $$- Shape: rectilinear polygon (rectangle with one corner cut out), like HKCEE 2006 Q1.11
+- All measurements "correct to the nearest cm"
+- Choose NEW dimensions (do NOT reuse 18, 12, 2, 15 from 2006)
+- (a) Write down the maximum absolute error (unit/2)
+- (b) Find least possible area: use min bounds for outer dims, max bounds for cut-out
+- (c) Range: min <= x < max (strict upper bound)
+- MUST output a "diagram" object matching the schema:
+  type="rectilinear_polygon", unit="cm",
+  vertices (clockwise, 6 points for L-shape), labels (dimension text), right_angles (corner coords)
+- Coordinates should be consistent with the stated dimensions
+- Avoid reusing past paper dimensions$$,
+
+  'HKCEE 2006 Q1.11: sheet 18cm × 12cm with 2cm × 15cm cutout',
+
+  $${
+  "question": "In the figure, ABCDEF is a thin rectilinear metal sheet, where all measurements are correct to the nearest cm.\n(a) Write down the maximum absolute error of the measurements.\n(b) Find the least possible area of the metal sheet.\n(c) The actual area of the metal sheet is x cm^2. Find the range of values of x.",
+  "answer": "(a) 0.5 cm\n(b) Least possible area: outer 16.5 × 11.5? ... (compute with min bounds)",
+  "explanation": "(a) 1 mark for 0.5 cm. (b) ... (c) min <= x < max. Total 4-5 marks.",
+  "diagram": {
+    "type": "rectilinear_polygon",
+    "unit": "cm",
+    "vertices": [
+      { "x": 0, "y": 0 }, { "x": 18, "y": 0 }, { "x": 18, "y": 12 },
+      { "x": 16, "y": 12 }, { "x": 16, "y": 10 }, { "x": 0, "y": 10 }
+    ],
+    "labels": [
+      { "x": 9, "y": -1, "text": "18 cm" }, { "x": 19, "y": 6, "text": "12 cm" },
+      { "x": 7.5, "y": 11, "text": "15 cm" }, { "x": 17, "y": 11, "text": "2 cm" }
+    ],
+    "right_angles": [
+      { "x": 0, "y": 0 }, { "x": 18, "y": 0 }, { "x": 18, "y": 12 },
+      { "x": 16, "y": 10 }, { "x": 0, "y": 10 }
+    ]
+  }
+}$$
+);

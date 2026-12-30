@@ -117,27 +117,28 @@ export async function POST(request: Request) {
       "feedback": "one sentence summary consistent with part_results"
     }`;
 
-    const model = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free';
-    const aiResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const model = 'claude-sonnet-5-6';
+    const aiResponse = await fetch('https://api.pateway.ai/v1/messages', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'x-api-key': process.env.PATEWAY_API_KEY!,
+        'anthropic-version': '2023-06-01',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model,
+        max_tokens: 4096,
         messages: [{ role: 'user', content: prompt }],
       }),
     });
 
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
-      return NextResponse.json({ error: `OpenRouter error: ${errorText}` }, { status: 500 });
+      return NextResponse.json({ error: `Pateway AI error: ${errorText}` }, { status: 500 });
     }
 
     const aiData = await aiResponse.json();
-    const content: string | undefined = aiData?.choices?.[0]?.message?.content;
-    if (!content) {
+    const content = getMessageText(aiData);    if (!content) {
       return NextResponse.json({ error: 'Empty AI response' }, { status: 502 });
     }
     const result = parseGradeJson(content);
@@ -149,4 +150,16 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+function getMessageText(aiData: any): string {
+  const openaiContent = aiData?.choices?.[0]?.message?.content;
+  if (typeof openaiContent === 'string') return openaiContent;
+  if (Array.isArray(openaiContent)) {
+    return openaiContent.map((c: any) => (typeof c === 'string' ? c : c?.text ?? '')).join('');
+  }
+  if (Array.isArray(aiData?.content)) {
+    return aiData.content.map((c: any) => c?.text ?? '').join('');
+  }
+  return '';
 }

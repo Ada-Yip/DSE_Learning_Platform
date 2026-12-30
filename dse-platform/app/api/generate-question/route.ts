@@ -5,6 +5,7 @@ type ParsedQuestion = {
   question: string;
   answer: string;
   explanation?: string;
+  diagram?: unknown;
 };
 
 function parseAiJson(content: string): ParsedQuestion {
@@ -18,6 +19,7 @@ function parseAiJson(content: string): ParsedQuestion {
         question: String(obj.question),
         answer: String(obj.answer),
         explanation: obj.explanation ? String(obj.explanation) : '',
+        diagram: obj.diagram ?? null,
       };
     }
   } catch {
@@ -32,6 +34,7 @@ function parseAiJson(content: string): ParsedQuestion {
           question: String(obj.question),
           answer: String(obj.answer),
           explanation: obj.explanation ? String(obj.explanation) : '',
+          diagram: obj.diagram ?? null,
         };
       }
     } catch {
@@ -80,28 +83,29 @@ export async function POST(request: Request) {
 
   ${skillData.example_prompt ?? ''}`;
 
-  const model = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
-  const aiResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const model = "claude-sonnet-5-6";
+  const aiResponse = await fetch("https://api.pateway.ai/v1/messages", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
+      'x-api-key': process.env.PATEWAY_API_KEY!,
+      'anthropic-version': '2023-06-01',
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify({
       model,
-      messages: [{ role: "user", content: prompt }],
+      max_tokens: 4096,
+      messages: [{ role: 'user', content: prompt }],
     }),
   });
 
   if (!aiResponse.ok) {
     const errorText = await aiResponse.text();
-    return Response.json({ error: `OpenRouter error: ${errorText}` }, { status: 500 });
+    return Response.json({ error: `Pateway AI error: ${errorText}` }, { status: 500 });
   }
   const aiData = await aiResponse.json();
-  const content: string = aiData?.choices?.[0]?.message?.content ?? "";
-
+  const content = getMessageText(aiData);
   // Parse JSON output from AI
-  let parsed: { question?: string; answer?: string; explanation?: string } = {};
+  let parsed: { question?: string; answer?: string; explanation?: string; diagram?: unknown; } = {};
   try {
     const cleaned = content.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
     parsed = JSON.parse(cleaned);
@@ -130,6 +134,7 @@ export async function POST(request: Request) {
       explanation: parsed.explanation ?? "",
       model_used: model,
       raw_ai_response: aiData,
+      diagram: parsed.diagram ?? null,
     })
     .select("id")
     .single();
@@ -145,6 +150,19 @@ export async function POST(request: Request) {
     question: parsed.question,
     answer: parsed.answer,
     explanation: parsed.explanation ?? "",
+    diagram: parsed.diagram ?? null,
     model,
   });
+}
+
+function getMessageText(aiData: any): string {
+  const openaiContent = aiData?.choices?.[0]?.message?.content;
+  if (typeof openaiContent === 'string') return openaiContent;
+  if (Array.isArray(openaiContent)) {
+    return openaiContent.map((c: any) => (typeof c === 'string' ? c : c?.text ?? '')).join('');
+  }
+  if (Array.isArray(aiData?.content)) {
+    return aiData.content.map((c: any) => c?.text ?? '').join('');
+  }
+  return '';
 }

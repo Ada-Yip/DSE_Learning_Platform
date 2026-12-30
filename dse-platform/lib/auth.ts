@@ -11,8 +11,6 @@ export async function signUp(email: string, password: string, username: string) 
   if (error) throw new Error(error.message);
   if (!data.user) throw new Error('Sign up failed');
 
-  // 写 profiles 表；RLS policy "Users can insert their own profile"
-  // 要求 auth.uid() = id，所以此时 session 必须已建立。
   const { error: profileError } = await supabase
     .from('profiles')
     .insert({ id: data.user.id, username });
@@ -42,7 +40,6 @@ export async function getCurrentUser(): Promise<AppUser | null> {
     .maybeSingle();
 
   if (error) {
-    // 查不到 profile 不应该直接崩，退回到 email
     console.error('profile fetch error:', error.message);
   }
 

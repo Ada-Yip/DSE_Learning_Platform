@@ -8,6 +8,7 @@ CREATE TABLE generated_questions (
   explanation         TEXT,
   model_used          TEXT,
   raw_ai_response     JSONB,
+  diagram             JSONB;
   created_at          TIMESTAMPTZ DEFAULT NOW()
 );
 

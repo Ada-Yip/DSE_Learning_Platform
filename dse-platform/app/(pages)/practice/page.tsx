@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import DiagramRenderer from '@/components/DiagramRenderer';
 import SiteHeader from '@/components/SiteHeader';
 import { supabase } from '@/lib/supabase';
 
@@ -13,6 +14,7 @@ type Question = {
   question: string;
   answer: string;
   explanation: string;
+  diagram?: any;
 };
 
 type QuestionListItem = {
@@ -109,7 +111,7 @@ export default function PracticePage() {
     setError('');
     const { data, error } = await supabase
       .from('generated_questions')
-      .select('id, question_text, answer_text, explanation')
+      .select('id, question_text, answer_text, explanation, diagram')
       .eq('id', qid)
       .maybeSingle();
 
@@ -123,6 +125,7 @@ export default function PracticePage() {
       question: data.question_text,
       answer: data.answer_text,
       explanation: data.explanation ?? '',
+      diagram: data.diagram ?? null,
     });
     setMode('answer');
   }
@@ -149,6 +152,7 @@ export default function PracticePage() {
         question: data.question,
         answer: data.answer,
         explanation: data.explanation || '',
+        diagram: data.diagram ?? null,
       });
       setMode('answer');
     } catch (err) {
@@ -179,12 +183,43 @@ export default function PracticePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Grading failed');
-      setGradeResult({
-        is_correct: data.is_correct,
-        score: data.score ?? 'N/A',
-        feedback: data.feedback ?? '',
+      const result = {
+        is_correct: data.is_correct as boolean | null,
+        score: (data.score ?? 'N/A') as string,
+        feedback: (data.feedback ?? '') as string,
         part_results: data.part_results,
-      });
+      };
+      setGradeResult(result);
+      const scoreText = result.score ?? '';
+      let scoreRatio: number | null = null;
+      const m = scoreText.match(/^(\d+)\s*\/\s*(\d+)$/);
+      if (m) {
+        const c = Number(m[1]);
+        const t = Number(m[2]);
+        if (t > 0) scoreRatio = c / t;
+      }
+
+      const { data: userData } = await supabase.auth.getUser();
+      const user = userData.user;
+
+      if (user && question) {
+        const { error: insertError } = await supabase.from('attempts').insert({
+          user_id: user.id,
+          question_id: question.id,
+          skill_id: skillInfo?.id ?? null,
+          student_answer: studentAnswer,
+          is_correct: result.is_correct,
+          score_text: result.score,
+          score_ratio: scoreRatio,
+          feedback: result.feedback,
+          grade_raw: result,
+        });
+        if (insertError) {
+          setError(`Failed to save attempt: ${insertError.message}`);
+        }
+      } else {
+        setError('Attempt not saved: not logged in');
+      }
     } catch (err) {
       setGradeResult({ is_correct: null, score: 'N/A', feedback: (err as Error).message });
     } finally {
@@ -270,6 +305,10 @@ export default function PracticePage() {
               <h2 style={{ whiteSpace: 'pre-wrap', marginBottom: '1.5rem' }}>
                 {question.question}
               </h2>
+
+              {question.diagram && (
+                <DiagramRenderer spec={question.diagram} />
+              )}
 
               <form onSubmit={handleSubmit}>
                 <div className="form-group">
