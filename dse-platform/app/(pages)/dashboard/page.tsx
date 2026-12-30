@@ -173,73 +173,112 @@ export default function DashboardPage() {
               )}
 
               {/* Skill List */}
-              {stats.map((s) => (
-                <div
-                  key={s.skill_id}
+              {Object.entries(
+              stats.reduce<Record<string, SkillStat[]>>((acc, s) => {
+                  (acc[s.topic] ||= []).push(s);
+                  return acc;
+              }, {})
+              ).map(([topic, list]) => (
+              <div key={topic} style={{ marginTop: '2rem' }}>
+                  <h3
                   style={{
-                    marginTop: '1rem',
-                    padding: '1rem',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius)',
-                    background: 'var(--color-bg-card-alt)',
+                      color: 'var(--color-primary)',
+                      marginBottom: '0.75rem',
+                      textTransform: 'capitalize',
+                      borderBottom: '1px dashed var(--color-border)',
+                      paddingBottom: '0.4rem',
                   }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <div>
+                  >
+                  {topic.replace(/_/g, ' ')}
+                  </h3>
+  
+                  {list.map((s) => (
+                  <div
+                      key={s.skill_id}
+                      style={{
+                      marginTop: '0.75rem',
+                      padding: '1rem',
+                      border: '1px solid var(--color-border)',
+                      borderRadius: 'var(--radius)',
+                      background: 'var(--color-bg-card-alt)',
+                      }}
+                  >
+                      <div
+                      style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                      }}
+                      >
                       <strong style={{ color: 'var(--color-primary)' }}>
-                        {s.skill_name.replace(/_/g, ' ')}
+                          {s.skill_name.replace(/_/g, ' ')}
                       </strong>
-                      <span style={{ marginLeft: '0.6rem', fontSize: '0.85rem', color: 'var(--color-text-light)' }}>
-                        {s.topic.replace(/_/g, ' ')}
+                      <span
+                          className="badge"
+                          style={{
+                          background: s.mastered
+                              ? 'var(--color-success-bg)'
+                              : s.needsWork
+                              ? 'var(--color-error-bg)'
+                              : 'var(--color-bg-badge)',
+                          color: s.mastered
+                              ? 'var(--color-success-dark)'
+                              : s.needsWork
+                              ? 'var(--color-error-dark)'
+                              : 'var(--color-primary)',
+                          }}
+                      >
+                          {s.attempts === 0
+                          ? 'No data'
+                          : s.mastered
+                          ? 'Mastered'
+                          : s.needsWork
+                          ? 'Needs work'
+                          : 'In progress'}
                       </span>
-                    </div>
-                    <span
-                      className="badge"
+                      </div>
+
+                      {/* progress bar */}
+                      <div
                       style={{
-                        background: s.mastered
-                          ? 'var(--color-success-bg)'
-                          : s.needsWork
-                          ? 'var(--color-error-bg)'
-                          : 'var(--color-bg-badge)',
-                        color: s.mastered
-                          ? 'var(--color-success-dark)'
-                          : s.needsWork
-                          ? 'var(--color-error-dark)'
-                          : 'var(--color-primary)',
+                          marginTop: '0.6rem',
+                          height: '10px',
+                          background: 'var(--color-border-light)',
+                          borderRadius: '999px',
+                          overflow: 'hidden',
                       }}
-                    >
+                      >
+                      <div
+                          style={{
+                          width: `${Math.round(s.avgScore * 100)}%`,
+                          height: '100%',
+                          background: s.mastered
+                              ? 'var(--color-success)'
+                              : s.needsWork
+                              ? 'var(--color-error)'
+                              : 'var(--color-accent)',
+                          transition: 'width 0.3s',
+                          }}
+                      />
+                      </div>
+
+                      <div
+                      style={{
+                          marginTop: '0.4rem',
+                          fontSize: '0.85rem',
+                          color: 'var(--color-text-muted)',
+                      }}
+                      >
                       {s.attempts === 0
-                        ? 'No data'
-                        : s.mastered
-                        ? 'Mastered'
-                        : s.needsWork
-                        ? 'Needs work'
-                        : 'In progress'}
-                    </span>
+                          ? 'Not attempted yet'
+                          : `${Math.round(s.avgScore * 100)}% average · ${s.attempts} attempt${
+                              s.attempts > 1 ? 's' : ''
+                          } · ${s.correctCount} fully correct`}
+                      </div>
                   </div>
-
-                  {/* Progress Bar */}
-                  <div style={{ marginTop: '0.6rem', height: '10px', background: 'var(--color-border-light)', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        width: `${Math.round(s.avgScore * 100)}%`,
-                        height: '100%',
-                        background: s.mastered
-                          ? 'var(--color-success)'
-                          : s.needsWork
-                          ? 'var(--color-error)'
-                          : 'var(--color-accent)',
-                        transition: 'width 0.3s',
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ marginTop: '0.4rem', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-                    {s.attempts === 0
-                      ? 'Not attempted yet'
-                      : `${Math.round(s.avgScore * 100)}% average · ${s.attempts} attempt${s.attempts > 1 ? 's' : ''} · ${s.correctCount} fully correct`}
-                  </div>
-                </div>
+                  ))}
+              </div>
               ))}
 
               {stats.length > 0 && (
