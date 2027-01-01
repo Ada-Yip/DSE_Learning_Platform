@@ -6,6 +6,7 @@ import Link from 'next/link';
 import DiagramRenderer from '@/components/DiagramRenderer';
 import SiteHeader from '@/components/SiteHeader';
 import { supabase } from '@/lib/supabase';
+import { isNotebookItem, addNotebookItem, removeNotebookItem } from '@/lib/notebook';
 
 type SkillInfo = { id: number; topic: string; skill_name: string };
 
@@ -57,26 +58,42 @@ export default function PracticePage() {
   const [error, setError] = useState('');
   const [grading, setGrading] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [isStarred, setIsStarred] = useState(false);
 
-  useEffect(() => {
-    if (!skillId) {
-      router.replace('/select');
+useEffect(() => {
+  if (!skillId) {
+    router.replace('/select');
+    return;
+  }
+
+  (async () => {
+    const { data: userData } = await supabase.auth.getUser();
+    setUserId(userData.user?.id ?? null);
+    const { data, error } = await supabase
+      .from('topic_skills')
+      .select('id, topic, skill_name')
+      .eq('id', Number(skillId))
+      .maybeSingle();
+    if (error || !data) {
+      setError(error?.message || 'Skill not found');
       return;
     }
-    (async () => {
-      const { data, error } = await supabase
-        .from('topic_skills')
-        .select('id, topic, skill_name')
-        .eq('id', Number(skillId))
-        .maybeSingle();
+    setSkillInfo(data as SkillInfo);
+  })();
 
-      if (error || !data) {
-        setError(error?.message || 'Skill not found');
-        return;
-      }
-      setSkillInfo(data as SkillInfo);
-    })();
-  }, [skillId, router]);
+  (async () => {
+    if (!question || !userId) {
+      setIsStarred(false);
+      return;
+    }
+    try {
+      setIsStarred(await isNotebookItem(userId, 'question', question.id));
+    } catch {
+      setIsStarred(false);
+    }
+  })();
+}, [skillId, router]);
 
   function resetAnswerState() {
     setQuestion(null);
@@ -163,6 +180,29 @@ export default function PracticePage() {
     }
   }
 
+  // Star question - Stored to Notebook
+  async function toggleStar() {
+    if (!question || !userId) return;
+    try {
+      if (isStarred) {
+        await removeNotebookItem(userId, 'question', question.id);
+        setIsStarred(false);
+      } else {
+        await addNotebookItem({
+          userId,
+          itemType: 'question',
+          itemId: question.id,
+          skillId: skillInfo?.id ?? null,
+          title: `Question · ${skillInfo?.skill_name.replace(/_/g, ' ') ?? ''}`,
+          preview: question.question.slice(0, 100),
+        });
+        setIsStarred(true);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   // Submit, AI marking
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -235,7 +275,27 @@ export default function PracticePage() {
           {skillInfo && (
             <div className="quiz-header">
               <span>{skillInfo.topic.replace(/_/g, ' ')}</span>
-              <span className="badge">{skillInfo.skill_name.replace(/_/g, ' ')}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span className="badge">{skillInfo.skill_name.replace(/_/g, ' ')}</span>
+                {mode === 'answer' && question && (
+                  <button
+                    type="button"
+                    onClick={toggleStar}
+                    title={isStarred ? 'Remove from notebook' : 'Add to notebook'}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '1.5rem',
+                      lineHeight: 1,
+                      cursor: 'pointer',
+                      color: isStarred ? '#d4a017' : 'var(--color-text-light)',
+                      padding: '0 0.25rem',
+                    }}
+                  >
+                    {isStarred ? '★' : '☆'}
+                  </button>
+                )}
+              </span>
             </div>
           )}
 

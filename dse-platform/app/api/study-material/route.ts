@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     if (!force) {
       const { data: existing, error: existErr } = await supabase
         .from('study_materials')
-        .select('html, created_at')
+        .select('id, html, created_at')
         .eq('user_id', user_id)
         .eq('skill_id', skillData.id)
         .order('created_at', { ascending: false })
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: existErr.message }, { status: 500 });
       }
       if (existing?.html) {
-        return NextResponse.json({ html: existing.html, cached: true });
+        return NextResponse.json({ html: existing.html, id: existing.id, cached: true });
       }
     }
 
@@ -132,17 +132,19 @@ Requirements:
       }
     
     // Stored in Database
-    const { error: insErr } = await supabase.from('study_materials').insert({
+    const { data: inserted, error: insErr } = await supabase.from('study_materials').insert({
       user_id,
       skill_id: skillData.id,
       html,
       model_used: 'claude-sonnet-5-6',
-    });
-    if (insErr) {
+    })
+    .select('id')
+    .single();
+    if (insErr || !inserted) {
       return NextResponse.json({ error: `Failed to save material: ${insErr.message}` }, { status: 500 });
     }
 
-    return NextResponse.json({ html, cached: false });
+    return NextResponse.json({ html, id: inserted.id, cached: false });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: (err as Error).message || 'Unexpected server error' }, { status: 500 });

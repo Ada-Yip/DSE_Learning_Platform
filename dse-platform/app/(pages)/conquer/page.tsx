@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import { supabase } from '@/lib/supabase';
+import { isNotebookItem, addNotebookItem, removeNotebookItem } from '@/lib/notebook';
 
 type SkillInfo = { id: number; topic: string; skill_name: string; description?: string };
 type AttemptRow = { skill_id: number | null; score_ratio: number | null; is_correct: boolean | null };
@@ -23,6 +24,11 @@ export default function ConquerPage() {
   const [materialHtml, setMaterialHtml] = useState('');
   const [loadingMaterial, setLoadingMaterial] = useState(false);
 
+  const [userId, setUserId] = useState<string | null>(null);
+  const [materialId, setMaterialId] = useState<number | null>(null);
+  const [isStarred, setIsStarred] = useState(false);
+
+
   // Read user's attempts to determine skills to conquer
   useEffect(() => {
     (async () => {
@@ -31,6 +37,7 @@ export default function ConquerPage() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) { router.replace('/login'); return; }
+        setUserId(user.id);
 
         const [attemptsRes, skillsRes] = await Promise.all([
           supabase.from('attempts').select('skill_id, score_ratio, is_correct').eq('user_id', user.id),
@@ -74,6 +81,21 @@ export default function ConquerPage() {
     })();
   }, [router, skillIdParam]);
 
+  // Check if isNotebookItem
+  useEffect(() => {
+    (async () => {
+      if (!materialId || !userId) {
+        setIsStarred(false);
+        return;
+      }
+      try {
+        setIsStarred(await isNotebookItem(userId, 'material', materialId));
+      } catch {
+        setIsStarred(false);
+      }
+    })();
+  }, [materialId, userId]);
+
   const generateMaterial = useCallback(async (s: SkillInfo, force = false) => {
     setLoadingMaterial(true);
     setError('');
@@ -90,12 +112,36 @@ export default function ConquerPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate material');
       setMaterialHtml(data.html || '');
+      setMaterialId(data.id != null ? Number(data.id) : null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setLoadingMaterial(false);
     }
   }, []);
+
+  // Star question - Stored to Notebook
+  async function toggleStar() {
+    if (!materialId || !userId || !skill) return;
+    try {
+      if (isStarred) {
+        await removeNotebookItem(userId, 'material', materialId);
+        setIsStarred(false);
+      } else {
+        await addNotebookItem({
+          userId,
+          itemType: 'material',
+          itemId: materialId,
+          skillId: skill.id,
+          title: `Study Material · ${skill.skill_name.replace(/_/g, ' ')}`,
+          preview: 'Study material',
+        });
+        setIsStarred(true);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
 
   useEffect(() => { if (skill) generateMaterial(skill); }, [skill, generateMaterial]);
   const weak = stats.filter((s) => s.needsWork);
@@ -109,7 +155,27 @@ export default function ConquerPage() {
           <div className="card">
             <div className="quiz-header">
               <span>{skill.topic.replace(/_/g, ' ')}</span>
-              <span className="badge">{skill.skill_name.replace(/_/g, ' ')}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, marginLeft: 'auto' }}>
+                <span className="badge">{skill.skill_name.replace(/_/g, ' ')}</span>
+                {materialId && (
+                  <button
+                    type="button"
+                    onClick={toggleStar}
+                    title={isStarred ? 'Remove from notebook' : 'Add to notebook'}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '1.5rem',
+                      lineHeight: 1,
+                      cursor: 'pointer',
+                      color: isStarred ? '#d4a017' : 'var(--color-text-light)',
+                      padding: '0 0.25rem',
+                    }}
+                  >
+                    {isStarred ? '★' : '☆'}
+                  </button>
+                )}
+              </span>
             </div>
 
             <h2 style={{ color: 'var(--color-primary)', marginBottom: '1rem' }}>
