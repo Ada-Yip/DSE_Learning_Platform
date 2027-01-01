@@ -283,7 +283,7 @@ export default function DashboardPage() {
 
               {stats.length > 0 && (
                 <div style={{ marginTop: '2rem' }}>
-                  <Link href="/select" className="btn">Practice Weak Skills</Link>
+                  <Link href="/conquer" className="btn">Practice Weak Skills</Link>
                 </div>
               )}
             </>

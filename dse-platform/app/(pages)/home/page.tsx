@@ -36,7 +36,7 @@ export default function HomePage() {
           <p>Choose a module to continue your personalized learning journey.</p>
           <Link href="/select" className="btn">Practice</Link>
           <Link href="/notebook" className="btn">My Notebook</Link>
-          <span className="btn coming-soon" title="Coming soon">Conquer (soon)</span>
+          <Link href="/conquer" className="btn">Conquer</Link>
           <Link href="/dashboard" className="btn">Dashboard</Link>
         </section>
         <div className="logout-row">

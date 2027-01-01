@@ -652,20 +652,6 @@ main {
   font-size: 0.95rem;
 }
 
-.coming-soon {
-  opacity: 0.75;
-  cursor: not-allowed;
-  background: var(--color-disabled);
-  border-color: var(--color-border-strong);
-  color: var(--color-bg);
-}
-
-.coming-soon:hover {
-  transform: none;
-  background: var(--color-disabled);
-  box-shadow: var(--shadow-md);
-}
-
 .logout-row {
   margin-top: var(--space-2xl);
   border-top: 1px dashed var(--color-border-strong);
