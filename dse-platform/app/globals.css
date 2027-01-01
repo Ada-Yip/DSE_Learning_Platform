@@ -306,6 +306,80 @@ main {
 }
 
 
+/* ===== Homepage ===== */
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+.home-stats > div {
+  padding: 0.75rem 0.5rem;
+  border-right: 1px solid var(--color-border-light);
+}
+.home-stats > div:last-child { border-right: none; }
+.home-stats span {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+  margin-bottom: 0.25rem;
+}
+.home-stats strong {
+  font-size: 1.05rem;
+  color: var(--color-primary);
+}
+
+.home-modules {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+.home-module {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--color-bg-card-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+.home-module:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-hover);
+}
+.home-module .num {
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  font-family: Georgia, serif;
+}
+.home-module h3 {
+  margin: 0.2rem 0 0.3rem;
+  color: var(--color-primary);
+  font-size: 1.15rem;
+}
+.home-module p {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.5rem;
+}
+.home-module .open {
+  font-size: 0.85rem;
+  color: var(--color-accent);
+}
+
+@media (max-width: 640px) {
+  .home-stats { grid-template-columns: repeat(2, 1fr); }
+  .home-stats > div:nth-child(2) { border-right: none; }
+  .home-modules { grid-template-columns: 1fr; }
+}
+
+
 /* ===== Practice Page ===== */
 .quiz-header {
     display: flex;
