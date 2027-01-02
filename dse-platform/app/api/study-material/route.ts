@@ -57,35 +57,37 @@ export async function POST(request: Request) {
       }
     }
 
-    const prompt = `You are an expert HKDSE Mathematics tutor. Create a concise, visually engaging study material page (single HTML file) for this skill.
+    const prompt = `You are an expert HKDSE Mathematics tutor. Create a SHORT, VISUAL study material page (single HTML file) for this skill.
 
 Skill: ${skillData.skill_name}
 Topic: ${skillData.topic}
 Description: ${skillData.description}
 
-Common traps students fall into:
+Common traps:
 ${skillData.common_traps ?? ''}
 
 Question pattern:
 ${skillData.question_pattern ?? ''}
 
-Requirements:
-- Output ONE complete HTML document starting with <!doctype html> and ending with </html>, with inline <style> and <script> (no external resources).
-- Use a warm cream/brown palette matching: bg #f4ecd8, card #faf6ee, primary #5a3e2b, accent #9c8364, success #4a7c59, error #9b3e3e.
-- Serif font (Georgia, 'Times New Roman', serif) for headings, clean sans for body.
-- - Sections (keep this order and purpose):
-  1. What this skill is about — GENERAL concept only. Explain the idea in plain words. Do NOT use specific numbers or a concrete question here. No jargon like "boundary clash"; if you need a term, define it in plain English.
-  2. Step-by-step method — a reusable procedure (generic, with placeholder X / N, not a full worked question).
-  3. Common traps — 3 concise traps, each one sentence of what goes wrong + why.
-  4. Worked mini example — ONE concrete example with full working and final answer (this is the ONLY section with specific numbers).
-  5. Quick self-check — ONE short question with click-to-reveal answer.
-
-- Keep it concise: total HTML under 10,000 characters. Short paragraphs, no duplicate explanations.
-- Maximum 3 traps, 1 worked example, 1 self-check question.
-- Add subtle, tasteful CSS animations (fade-in on load, hover transitions, click-to-reveal). No heavy libraries.
-- Responsive: max-width ~800px centered, works on mobile.
-- Do NOT include any text outside the HTML document. Output HTML only.
-- MUST end with exact closing tags: </body></html> `;
+STRICT RULES (follow all):
+- Output ONE complete HTML document, inline <style> and <script>, no external resources.
+- Palette: bg #f4ecd8, card #faf6ee, primary #5a3e2b, accent #9c8364, success #4a7c59, error #9b3e3e.
+- Headings serif (Georgia), body sans.
+- MINIMISE WORDS. Every section must use diagrams (inline SVG) to explain, not long paragraphs.
+  * No paragraph longer than 2 short sentences.
+  * Bullet points, not prose.
+  * Prefer visual: number line, shapes, arrows, step boxes, highlighted formulas.
+- Sections (keep order and purpose):
+  1. What this skill is about — 2 short sentences MAX + ONE simple diagram showing the core idea. No concrete numbers.
+  2. Step-by-step method — 3-5 numbered steps, each <= 1 short sentence, optionally a small diagram per step.
+  3. Common traps — exactly 3 traps, each one line + a tiny visual (cross mark, arrow to the wrong/missing step).
+  4. Worked mini example — ONE example, working shown as compact steps; include a small diagram if the question is geometric/graphical; answer highlighted.
+  5. Quick self-check — ONE short question + click-to-reveal answer (with tiny diagram if needed).
+- Total HTML under 9,000 characters. No long CSS. No heavy JS (only the reveal toggle).
+- Subtle CSS animations only (fade-in / hover).
+- Responsive: max-width ~800px, works on mobile.
+- Output HTML only; no text outside the document.
+- MUST end with exact closing tags: </body></html>`;
 
     const aiResponse = await fetch('https://api.pateway.ai/v1/messages', {
       method: 'POST',
