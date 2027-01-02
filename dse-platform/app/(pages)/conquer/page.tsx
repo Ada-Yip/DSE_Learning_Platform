@@ -155,7 +155,7 @@ export default function ConquerPage() {
           <div className="card">
             <div className="quiz-header">
               <span>{skill.topic.replace(/_/g, ' ')}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, marginLeft: 'auto' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span className="badge">{skill.skill_name.replace(/_/g, ' ')}</span>
                 {materialId && (
                   <button
@@ -163,11 +163,8 @@ export default function ConquerPage() {
                     onClick={toggleStar}
                     title={isStarred ? 'Remove from notebook' : 'Add to notebook'}
                     style={{
-                      background: 'none',
-                      border: 'none',
-                      fontSize: '1.5rem',
-                      lineHeight: 1,
-                      cursor: 'pointer',
+                      background: 'none', border: 'none', fontSize: '1.5rem',
+                      lineHeight: 1, cursor: 'pointer',
                       color: isStarred ? '#d4a017' : 'var(--color-text-light)',
                       padding: '0 0.25rem',
                     }}
@@ -178,29 +175,21 @@ export default function ConquerPage() {
               </span>
             </div>
 
-            <h2 style={{ color: 'var(--color-primary)', marginBottom: '1rem' }}>
-              Study Material
-            </h2>
+            <h2 style={{ color: 'var(--color-primary)', marginBottom: '1rem' }}>Study Material</h2>
 
-            {loadingMaterial && (
-              <p style={{ color: 'var(--color-text-light)' }}>Preparing your study material...</p>
-            )}
-            {error && (
-              <div className="feedback feedback-wrong" style={{ display: 'block' }}><p>{error}</p></div>
-            )}
+            {loadingMaterial && <p style={{ color: 'var(--color-text-light)' }}>Preparing your study material...</p>}
+            {error && <div className="feedback feedback-wrong" style={{ display: 'block' }}><p>{error}</p></div>}
 
             {materialHtml && (
               <div style={{ marginTop: '1rem' }}>
                 <iframe
                   title="Study material"
                   srcDoc={materialHtml}
-                  sandbox="allow-scripts"
+                  sandbox="allow-scripts allow-same-origin"
                   style={{
-                    width: '100%',
-                    height: '620px',
+                    width: '100%', height: '620px',
                     border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius)',
-                    background: '#fff',
+                    borderRadius: 'var(--radius)', background: '#fff',
                   }}
                 />
               </div>
@@ -210,9 +199,7 @@ export default function ConquerPage() {
               <button className="btn" onClick={() => generateMaterial(skill, true)} disabled={loadingMaterial}>
                 Regenerate Material
               </button>
-              <Link href={`/practice?skill_id=${skill.id}`} className="btn">
-                Start Verification Practice →
-              </Link>
+              <Link href={`/practice?skill_id=${skill.id}`} className="btn">Start Verification Practice →</Link>
               <Link href="/conquer" className="btn btn-secondary">← Back</Link>
             </div>
           </div>
@@ -221,54 +208,67 @@ export default function ConquerPage() {
     );
   }
 
-  // Fallback: show "weak skills" if without skill_id
   return (
     <>
       <SiteHeader subtitle="Conquer" />
       <main>
         <div className="card">
-          <h2 style={{ color: 'var(--color-primary)', marginBottom: '1rem' }}>
-            Conquer Your Weaknesses
-          </h2>
+          <h2 style={{ color: 'var(--color-primary)', marginBottom: '1rem' }}>Conquer Your Weaknesses</h2>
 
           {loading && <p style={{ color: 'var(--color-text-light)' }}>Loading...</p>}
           {error && <div className="feedback feedback-wrong" style={{ display: 'block' }}><p>{error}</p></div>}
 
-          {!loading && weak.length === 0 && notStarted.length === 0 && (
-            <p style={{ color: 'var(--color-text-light)' }}>
-              No weak skills yet. Try some practice first.
-            </p>
+          {!loading && stats.length === 0 && (
+            <p style={{ color: 'var(--color-text-light)' }}>No skills found.</p>
           )}
 
-          {weak.length > 0 && (
-            <>
-              <h3 style={{ color: 'var(--color-primary)', margin: '1rem 0 0.5rem' }}>Needs Work</h3>
-              <div className="topics-grid">
-                {weak.map((s) => (
-                  <Link key={s.id} href={`/conquer?skill_id=${s.id}`} className="topic-card" style={{ minHeight: 130 }}>
-                    <h3 style={{ fontSize: '1.05rem', margin: 0 }}>{s.skill_name.replace(/_/g, ' ')}</h3>
-                    <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>
-                      {Math.round(s.avgScore * 100)}% · {s.attempts} attempt{s.attempts > 1 ? 's' : ''}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
+          {Object.entries(
+            stats.reduce<Record<string, SkillStat[]>>((acc, s) => {
+              (acc[s.topic] ||= []).push(s);
+              return acc;
+            }, {})
+          ).map(([topic, list]) => {
+            const weakInTopic = list.filter((s) => s.needsWork);
+            const notStartedInTopic = list.filter((s) => s.notStarted);
+            if (weakInTopic.length === 0 && notStartedInTopic.length === 0) return null;
+            return (
+              <div key={topic} style={{ marginTop: '2rem' }}>
+                <h3 style={{ color: 'var(--color-primary)', marginBottom: '0.5rem', textTransform: 'capitalize', borderBottom: '1px dashed var(--color-border)', paddingBottom: '0.4rem' }}>
+                  {topic.replace(/_/g, ' ')}
+                </h3>
 
-          {notStarted.length > 0 && (
-            <>
-              <h3 style={{ color: 'var(--color-primary)', margin: '1.5rem 0 0.5rem' }}>Not Started</h3>
-              <div className="topics-grid">
-                {notStarted.map((s) => (
-                  <Link key={s.id} href={`/conquer?skill_id=${s.id}`} className="topic-card" style={{ minHeight: 130 }}>
-                    <h3 style={{ fontSize: '1.05rem', margin: 0 }}>{s.skill_name.replace(/_/g, ' ')}</h3>
-                    <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>Start learning</p>
-                  </Link>
-                ))}
+                {weakInTopic.length > 0 && (
+                  <>
+                    <h4 style={{ color: 'var(--color-primary-dark)', margin: '0.75rem 0 0.5rem' }}>Needs Work</h4>
+                    <div className="topics-grid">
+                      {weakInTopic.map((s) => (
+                        <Link key={s.id} href={`/conquer?skill_id=${s.id}`} className="topic-card" style={{ minHeight: 130 }}>
+                          <h3 style={{ fontSize: '1.05rem', margin: 0 }}>{s.skill_name.replace(/_/g, ' ')}</h3>
+                          <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>
+                            {Math.round(s.avgScore * 100)}% · {s.attempts} attempt{s.attempts > 1 ? 's' : ''}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {notStartedInTopic.length > 0 && (
+                  <>
+                    <h4 style={{ color: 'var(--color-primary-dark)', margin: '1rem 0 0.5rem' }}>Not Started</h4>
+                    <div className="topics-grid">
+                      {notStartedInTopic.map((s) => (
+                        <Link key={s.id} href={`/conquer?skill_id=${s.id}`} className="topic-card" style={{ minHeight: 130 }}>
+                          <h3 style={{ fontSize: '1.05rem', margin: 0 }}>{s.skill_name.replace(/_/g, ' ')}</h3>
+                          <p style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>Start learning</p>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
-            </>
-          )}
+            );
+          })}
 
           <div style={{ marginTop: '2rem' }}>
             <Link href="/home" className="btn">← Back</Link>

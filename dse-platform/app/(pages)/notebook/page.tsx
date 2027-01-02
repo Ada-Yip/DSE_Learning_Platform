@@ -45,7 +45,7 @@ export default function NotebookPage() {
   }, [router]);
 
   const grouped = items.reduce<Record<string, NBRow[]>>((acc, r) => {
-    const key = r.topic_skills?.skill_name ?? 'other';
+    const key = r.topic_skills?.topic ?? 'other';
     (acc[key] ||= []).push(r);
     return acc;
   }, {});
@@ -65,21 +65,38 @@ export default function NotebookPage() {
             </p>
           )}
 
-          {Object.entries(grouped).map(([skillName, list]) => (
-            <div key={skillName} style={{ marginTop: '1.5rem' }}>
-              <h3 style={{ color: 'var(--color-primary)', borderBottom: '1px dashed var(--color-border)', paddingBottom: '0.4rem' }}>
-                {skillName.replace(/_/g, ' ')}
+          {Object.entries(grouped).map(([topic, list]) => (
+            <div key={topic} style={{ marginTop: '1.5rem' }}>
+              <h3
+                style={{
+                  color: 'var(--color-primary)',
+                  textTransform: 'capitalize',
+                  borderBottom: '1px dashed var(--color-border)',
+                  paddingBottom: '0.4rem',
+                }}
+              >
+                {topic.replace(/_/g, ' ')}
               </h3>
               {list.map((r) => (
                 <Link
                   key={r.id}
                   href={`/notebook/${r.id}`}
-                  style={{ display: 'block', textDecoration: 'none', color: 'inherit', marginTop: '0.75rem', padding: '0.75rem 1rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', background: 'var(--color-bg-card-alt)' }}
+                  style={{
+                    display: 'block',
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    marginTop: '0.75rem',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius)',
+                    background: 'var(--color-bg-card-alt)',
+                  }}
                 >
                   <div style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>
                     {r.title || (r.item_type === 'material' ? 'Study Material' : 'Question')}
                   </div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {r.topic_skills?.skill_name ? `${r.topic_skills.skill_name.replace(/_/g, ' ')} · ` : ''}
                     {r.preview || ''}
                   </div>
                 </Link>
